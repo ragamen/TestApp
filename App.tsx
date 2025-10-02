@@ -1,45 +1,86 @@
-/**
- * Sample React Native App
- * https://github.com/facebook/react-native
- *
- * @format
- */
+// App.tsx
+import React from 'react';
+import { View, ActivityIndicator, Text } from 'react-native';
+import { NavigationContainer } from '@react-navigation/native';
+import { createStackNavigator, StackNavigationProp } from '@react-navigation/stack';
 
-import { NewAppScreen } from '@react-native/new-app-screen';
-import { StatusBar, StyleSheet, useColorScheme, View } from 'react-native';
-import {
-  SafeAreaProvider,
-  useSafeAreaInsets,
-} from 'react-native-safe-area-context';
+import { AppProvider, useAppContext } from './src/context/AppContext';
+import { WebRTCProvider } from './src/context/WebRTCContext';
 
-function App() {
-  const isDarkMode = useColorScheme() === 'dark';
+import AuthScreen from './src/screens/AuthScreen';
+import UsernameSetupScreen from './src/screens/UsernameSetupScreen';
+import AppTabs from './src/navigation/AppTabs';
+import ChatDetailScreen from './src/screens/ChatDetailScreen';
+import CallScreen from './src/screens/CallScreen';
+
+// ---------------------------
+// 1️⃣ Define RootStackParamList
+// ---------------------------
+export type RootStackParamList = {
+  Auth: undefined;
+  UsernameSetup: undefined;
+  AppTabs: undefined;
+  ChatDetail: { amigo?: { id: string; username: string; chat_id: string } };
+  CallScreen: { amigo: { id: string; username: string } }; // Confirmar este tipo
+};
+
+// ---------------------------
+// 2️⃣ Crea el Stack tipado
+// ---------------------------
+const Stack = createStackNavigator<RootStackParamList>();
+
+// ---------------------------
+// 3️⃣ Componente RootNavigation
+// ---------------------------
+function RootNavigation() {
+  const { session, userProfile, isLoadingInitial } = useAppContext();
+
+  if (isLoadingInitial) {
+    return (
+      <View style={{ flex: 1, justifyContent: 'center', alignItems: 'center' }}>
+        <ActivityIndicator size="large" color="#007bff" />
+        <Text style={{ marginTop: 10 }}>Iniciando...</Text>
+      </View>
+    );
+  }
 
   return (
-    <SafeAreaProvider>
-      <StatusBar barStyle={isDarkMode ? 'light-content' : 'dark-content'} />
-      <AppContent />
-    </SafeAreaProvider>
-  );
-}
-
-function AppContent() {
-  const safeAreaInsets = useSafeAreaInsets();
-
-  return (
-    <View style={styles.container}>
-      <NewAppScreen
-        templateFileName="App.tsx"
-        safeAreaInsets={safeAreaInsets}
+    <Stack.Navigator screenOptions={{ headerShown: false }}>
+      {!session ? (
+        <Stack.Screen name="Auth" component={AuthScreen} />
+      ) : !userProfile?.username ? (
+        <Stack.Screen name="UsernameSetup" component={UsernameSetupScreen} />
+      ) : (
+        <Stack.Screen name="AppTabs" component={AppTabs} />
+      )}
+      <Stack.Screen
+        name="ChatDetail"
+        component={ChatDetailScreen}
+        options={({ route }) => ({
+          title: route.params?.amigo?.username || 'Chat',
+          headerShown: true,
+        })}
       />
-    </View>
+      <Stack.Screen
+        name="CallScreen"
+        component={CallScreen}
+        options={{ title: 'Llamada', headerShown: true }}
+      />
+    </Stack.Navigator>
   );
 }
 
-const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-  },
-});
-
-export default App;
+// ---------------------------
+// 4️⃣ Componente App principal
+// ---------------------------
+export default function App() {
+  return (
+    <AppProvider>
+      <WebRTCProvider>
+        <NavigationContainer>
+          <RootNavigation />
+        </NavigationContainer>
+      </WebRTCProvider>
+    </AppProvider>
+  );
+}
