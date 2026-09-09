@@ -1,8 +1,14 @@
-// CÓDIGO MIGRADO EN src/components/Avatar.js
+// src/components/Avatar.tsx
 import React from 'react';
 import { View, Text, Image, StyleSheet } from 'react-native';
 
-const Avatar = ({ username, avatarUrl, size = 'sm' }) => {
+interface AvatarProps {
+  username?: string;
+  avatarUrl?: string;
+  size?: 'sm' | 'md' | 'lg';
+}
+
+const Avatar: React.FC<AvatarProps> = ({ username, avatarUrl, size = 'sm' }) => {
   const sizeStyles = {
     sm: { width: 32, height: 32, fontSize: 12 },
     md: { width: 40, height: 40, fontSize: 16 },

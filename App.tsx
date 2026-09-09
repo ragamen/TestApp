@@ -5,7 +5,7 @@ import { NavigationContainer } from '@react-navigation/native';
 import { createStackNavigator, StackNavigationProp } from '@react-navigation/stack';
 
 import { AppProvider, useAppContext } from './src/context/AppContext';
-import { WebRTCProvider } from './src/context/WebRTCContext';
+import { WebRTCProvider } from './src/context/WebRTCContext'; // Importamos el componente proveedor
 
 import AuthScreen from './src/screens/AuthScreen';
 import UsernameSetupScreen from './src/screens/UsernameSetupScreen';
@@ -21,7 +21,7 @@ export type RootStackParamList = {
   UsernameSetup: undefined;
   AppTabs: undefined;
   ChatDetail: { amigo?: { id: string; username: string; chat_id: string } };
-  CallScreen: { amigo: { id: string; username: string } }; // Confirmar este tipo
+  CallScreen: { amigo: { id: string; username: string } };
 };
 
 // ---------------------------

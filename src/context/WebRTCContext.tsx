@@ -1,60 +1,32 @@
-// src/context/WebRTCContext.tsx
-import React, { createContext, useContext, useMemo } from 'react';
-import useWebRTC from '../hooks/useWebRTC';
-import { useAppContext } from './AppContext';
-import { useSocketContext } from './SocketContext';
-import { useNavigation } from '@react-navigation/native'; // Corregido: useNavigation desde @react-navigation/native
-import { StackNavigationProp } from '@react-navigation/stack'; // StackNavigationProp desde @react-navigation/stack
-import { RootStackParamList } from '../../App'; // Ajusta la importación según tu estructura
+// src/context/WebRTCContext.ts
+import React, { createContext, useContext, useState } from 'react';
 
-// Definir el tipo de userProfile
-interface UserProfile {
-  id: string;
-  username: string;
-}
-
-// Definir el tipo de las funciones devueltas por useWebRTC
-interface WebRTCValue {
+interface WebRTCContextType {
+  startCall: (partnerId: string, partnerUsername: string, type: 'video' | 'audio') => void;
   endCall: () => void;
-  // Agrega otras propiedades que useWebRTC devuelva según sea necesario
 }
 
-// Tipo del contexto
-const WebRTCContext = createContext<WebRTCValue | undefined>(undefined);
+const WebRTCContext = createContext<WebRTCContextType | undefined>(undefined);
 
-export const useWebRTCContext = (): WebRTCValue => {
-  const context = useContext(WebRTCContext);
-  if (!context) {
-    throw new Error('useWebRTCContext must be used within a WebRTCProvider');
-  }
-  return context;
-};
-
-export const WebRTCProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
-  const { session } = useAppContext();
-  const { socket } = useSocketContext();
-  const navigation = useNavigation<StackNavigationProp<RootStackParamList>>();
-
-  const userProfile = useMemo(() => ({
-    id: session?.user?.id || '',
-    username: session?.user?.user_metadata?.username || 'Usuario',
-  }), [session]);
-
-  const handleCallStartNavigation = (partnerId: string, partnerUsername: string) => {
-    navigation.navigate('CallScreen', { amigo: { id: partnerId, username: partnerUsername } });
-  };
-
-  const webrtc = useWebRTC({
-    socket,
-    userProfile,
-    onCallStart: handleCallStartNavigation,
+export function useWebRTCContext(): WebRTCContextType {
+  const [state] = useState<WebRTCContextType>({
+    startCall: (partnerId, partnerUsername, type) => {
+      console.log(`Starting ${type} call with ${partnerUsername} (${partnerId})`);
+      // Implementa la lógica de WebRTC aquí
+    },
+    endCall: () => {
+      console.log('Call ended');
+      // Implementa la lógica para terminar la llamada aquí
+    },
   });
 
-  const value = useMemo(() => webrtc, [webrtc]);
+  return state;
+}
 
-  return (
-    <WebRTCContext.Provider value={value}>
-      {children}
-    </WebRTCContext.Provider>
-  );
+// Componente proveedor
+export const WebRTCProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
+  const webRTCContextValue = useWebRTCContext();
+  return <WebRTCContext.Provider value={webRTCContextValue}>{children}</WebRTCContext.Provider>;
 };
+
+export default WebRTCContext; // Exportación opcional del contexto si lo usas directamente

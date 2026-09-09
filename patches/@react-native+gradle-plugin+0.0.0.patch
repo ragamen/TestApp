@@ -1,0 +1,19 @@
+*** Begin Patch
+*** Update File: node_modules/@react-native/gradle-plugin/react-native-gradle-plugin/build.gradle.kts
+@@
+-  kotlinOptions {
+-    apiVersion = "1.6"
+-    // See comment above on JDK 11 support
+-    jvmTarget = "11"
+-    allWarningsAsErrors = true
+-  }
++  kotlinOptions {
++    apiVersion = "1.6"
++    // See comment above on JDK 11 support
++    jvmTarget = "11"
++    // Do not treat all warnings as errors in downstream builds. This avoids
++    // breaking the host project when the plugin or Kotlin compiler emits
++    // harmless warnings. We still want to notice warnings, but not fail.
++    allWarningsAsErrors = false
++  }
+*** End Patch

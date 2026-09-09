@@ -1,0 +1,52 @@
+Listado de rutas de carpetas
+El número de serie del volumen es 8801-9486
+C:\USERS\RAGAM\PROYECTO-CHATEA\TESTAPP\SRC
++---assets
++---components
+¦       Avatar.js
+¦       CallScreenUI.js
+¦       IncomingCallOverlay.js
+¦       MessageBubble.js
+¦       MessageInput.js
+¦       PendingRequestsSection.js
+¦       tree.txt
+¦       
++---context
+¦       AppContext.tsx
+¦       SessionContext.tsx
+¦       SocketContext.tsx
+¦       SocketContexts.js
+¦       WebRTCContext.tsx
+¦       WebRTCContextx.js
+¦       
++---hooks
+¦       useAppContext.js
+¦       useChat.js
+¦       useFilePicker.js
+¦       useFileUploader.js
+¦       useSession.ts
+¦       useSocket.js
+¦       useWebRTC.ts
+¦       useWebRTCx.js
+¦       
++---navigation
+¦       AppTabs.js
+¦       
++---screens
+¦       AddFriendModal.js
+¦       AuthScreen.tsx
+¦       CallScreen.tsx
+¦       CallScreenx.js
+¦       ChatDetailScreen.js
+¦       ChatListScreen.js
+¦       ProfileScreen.js
+¦       RingtoneSettingsScreen.js
+¦       SettingsScreen.js
+¦       UsernameSetupScreen.js
+¦       UsernameSetupScreenx.tsx
+¦       
++---services
+        ringtoneService.js
+        socketService.js
+        supabaseClient.js
+        

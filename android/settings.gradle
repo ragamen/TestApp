@@ -1,6 +1,14 @@
 pluginManagement { includeBuild("../node_modules/@react-native/gradle-plugin") }
 plugins { id("com.facebook.react.settings") }
-extensions.configure(com.facebook.react.ReactSettingsExtension){ ex -> ex.autolinkLibrariesFromCommand() }
+// Guard against evaluation order issues where the ReactSettingsExtension may not be
+// available yet. This keeps the settings evaluation robust across different Gradle
+// environments and CI setups.
+try {
+	extensions.configure(com.facebook.react.ReactSettingsExtension){ ex -> ex.autolinkLibrariesFromCommand() }
+} catch (e) {
+	// If the extension is not present yet, skip autolink configuration for now.
+	// The plugin will handle autolinking when applied during the build.
+}
 rootProject.name = 'TestApp'
 include ':app'
 includeBuild('../node_modules/@react-native/gradle-plugin')

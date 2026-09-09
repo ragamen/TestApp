@@ -4,7 +4,9 @@ import { supabase } from '../services/supabaseClient';
 import { initializeSocket } from '../services/socketService';
 import { Alert } from 'react-native';
 import { Socket } from 'socket.io-client';
+import { Session, User } from '@supabase/supabase-js'; // Importar tipos de Supabase
 
+// Definir UserProfile (basado en datos de la tabla profiles)
 interface UserProfile {
   id: string;
   username: string;
@@ -12,6 +14,7 @@ interface UserProfile {
   avatar_url?: string;
 }
 
+// Definir Friend
 interface Friend {
   id: string;
   username: string;
@@ -21,6 +24,7 @@ interface Friend {
   isOnline: boolean;
 }
 
+// Definir PendingRequest
 interface PendingRequest {
   id: string;
   user_id: string;
@@ -30,8 +34,8 @@ interface PendingRequest {
   senderProfile: UserProfile;
 }
 
-interface AppContextValue {
-  session: any;
+export interface AppContextValue {
+  session: Session | null; // Usar el tipo de Supabase
   userProfile: UserProfile | null;
   loadingProfile: boolean;
   friendsList: Friend[];
@@ -39,36 +43,38 @@ interface AppContextValue {
   onlineUsers: Record<string, boolean>;
   isLoadingInitial: boolean;
   handleLogout: () => Promise<void>;
-  loadUserData: (user: any) => Promise<void>;
+  loadUserData: (user: User | null, session: Session | null) => Promise<void>;
   socket: Socket | null;
 }
 
-const AppContext = createContext<AppContextValue | null>(null);
+export const AppContext = createContext<AppContextValue | null>(null);
 
 export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
-  const [session, setSession] = useState<any>(null);
+  const [session, setSession] = useState<Session | null>(null); // Usar tipo de Supabase
   const [userProfile, setUserProfile] = useState<UserProfile | null>(null);
-  const [loadingProfile, setLoadingProfile] = useState(false);
+  const [loadingProfile, setLoadingProfile] = useState<boolean>(false);
   const [friendsList, setFriendsList] = useState<Friend[]>([]);
   const [pendingRequests, setPendingRequests] = useState<PendingRequest[]>([]);
   const [onlineUsers, setOnlineUsers] = useState<Record<string, boolean>>({});
-  const [isLoadingInitial, setIsLoadingInitial] = useState(true);
+  const [isLoadingInitial, setIsLoadingInitial] = useState<boolean>(true);
   const socketRef = useRef<Socket | null>(null);
 
   useEffect(() => {
     supabase.auth.getSession().then(({ data: { session } }) => {
       setSession(session);
-      if (session) loadUserData(session.user);
+      if (session?.user) loadUserData(session.user, session);
       setIsLoadingInitial(false);
     });
 
     supabase.auth.onAuthStateChange((_event, session) => {
       setSession(session);
-      if (session) loadUserData(session.user);
+      if (session?.user) loadUserData(session.user, session);
     });
   }, []);
 
-  const loadUserData = async (user: any) => {
+  const loadUserData = async (user: User | null, session: Session | null) => {
+    if (!user?.id) return;
+
     setLoadingProfile(true);
     try {
       const { data: profile } = await supabase
@@ -78,18 +84,22 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         .single();
       setUserProfile(profile);
 
-      socketRef.current = initializeSocket({ user: { id: user.id, access_token: session.access_token } });
-      if (socketRef.current) {
-        socketRef.current.on('friendStatusUpdate', (data: { userId: string; isOnline: boolean }) => {
-          setOnlineUsers((prev) => ({ ...prev, [data.userId]: data.isOnline }));
-        });
-        socketRef.current.on('initialOnlineFriends', (friendStatuses: Record<string, boolean>) => {
-          setOnlineUsers((prev) => ({ ...prev, ...friendStatuses }));
-        });
+      if (session?.access_token) {
+        socketRef.current = initializeSocket(session);
+        if (socketRef.current) {
+          socketRef.current.on('friendStatusUpdate', (data: { userId: string; isOnline: boolean }) => {
+            setOnlineUsers((prev) => ({ ...prev, [data.userId]: data.isOnline }));
+          });
+          socketRef.current.on('initialOnlineFriends', (friendStatuses: Record<string, boolean>) => {
+            setOnlineUsers((prev) => ({ ...prev, ...friendStatuses }));
+          });
+        }
       }
 
-      fetchPendingRequests(profile.email);
-      fetchAcceptedFriends(profile.id, profile.email);
+      if (profile) {
+        fetchPendingRequests(profile.email);
+        fetchAcceptedFriends(profile.id, profile.email);
+      }
     } catch (error) {
       console.error('Error loading user data:', error);
     } finally {
@@ -97,7 +107,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     }
   };
 
-  const handleLogout = async () => {
+  const handleLogout = async (): Promise<void> => {
     await supabase.auth.signOut();
     setSession(null);
     setUserProfile(null);
@@ -107,7 +117,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     if (socketRef.current) socketRef.current.disconnect();
   };
 
-  const fetchPendingRequests = useCallback(async (email: string) => {
+  const fetchPendingRequests = useCallback(async (email: string): Promise<void> => {
     try {
       const { data, error } = await supabase
         .from('friends')
@@ -133,7 +143,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     }
   }, []);
 
-  const fetchAcceptedFriends = useCallback(async (userId: string, userEmail: string) => {
+  const fetchAcceptedFriends = useCallback(async (userId: string, userEmail: string): Promise<void> => {
     try {
       const { data: friendsRaw, error } = await supabase
         .from('friends')
@@ -192,7 +202,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   return <AppContext.Provider value={value}>{children}</AppContext.Provider>;
 };
 
-export const useAppContext = () => {
+export const useAppContext = (): AppContextValue => {
   const context = React.useContext(AppContext);
   if (!context) {
     throw new Error('useAppContext must be used within an AppProvider');

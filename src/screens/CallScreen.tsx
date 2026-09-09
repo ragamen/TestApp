@@ -1,51 +1,57 @@
 // src/screens/CallScreen.tsx
-import React, { useState, useEffect } from 'react';
-import { Platform, View, Text, ActivityIndicator } from 'react-native';
+import React from 'react';
+import { useNavigation } from '@react-navigation/native';
+import { StackNavigationProp } from '@react-navigation/stack';
+import { useRoute, RouteProp } from '@react-navigation/native';
+import CallScreenUI from '../components/CallScreenUI';
+import { useWebRTCContext } from '../context/WebRTCContext';
 
-// Tipado de las props basado en RootStackParamList
-import { RouteProp } from '@react-navigation/native';
-import { RootStackParamList } from '../../App'; // Ajusta la importación según tu estructura
-
-type CallScreenProps = {
-  route: RouteProp<RootStackParamList, 'CallScreen'>;
-  navigation: any; // Puedes tipar esto con StackNavigationProp si lo necesitas
-};
-
-// Declaración del componente dinámico con tipo
-let CallScreenComponent: React.ComponentType<CallScreenProps> | null = null;
-
-// Carga condicional (solo en el cliente)
-if (Platform.OS !== 'web') {
-  try {
-    // Usamos require() para cargar el componente real solo en el entorno nativo
-    CallScreenComponent = require('../components/CallScreenUI').default as React.ComponentType<CallScreenProps>;
-  } catch (e) {
-    if (e instanceof Error) {
-      console.error('No se pudo cargar CallScreenUI en el entorno nativo.', e.message);
-    } else {
-      console.error('No se pudo cargar CallScreenUI en el entorno nativo.', e);
-    }
-  }
-} else {
-  // Fallback para Web o SSR que no use WebRTC
-  CallScreenComponent = () => (
-    <View style={{ flex: 1, justifyContent: 'center', alignItems: 'center', backgroundColor: 'black' }}>
-      <Text style={{ color: 'white' }}>Funcionalidad de llamada no disponible en Web.</Text>
-    </View>
-  );
+// Definir la interfaz para los parámetros de la ruta localmente
+interface CallScreenParams {
+  amigo: {
+    id: string;
+    username: string;
+  };
 }
 
-// Componente de la ruta
-export default function CallScreen({ route, navigation }: CallScreenProps) {
-  if (!CallScreenComponent) {
-    return (
-      <View style={{ flex: 1, justifyContent: 'center', alignItems: 'center', backgroundColor: 'black' }}>
-        <ActivityIndicator size="large" color="#FFF" />
-        <Text style={{ color: 'white', marginTop: 10 }}>Iniciando llamada...</Text>
-      </View>
-    );
-  }
+// Definir el tipo de parámetros de navegación localmente
+interface CallScreenNavigationParamList {
+  CallScreen: CallScreenParams;
+  [key: string]: any; // Signatura de índice para rutas dinámicas
+}
 
-  // Pasa todas las propiedades al componente real
-  return <CallScreenComponent route={route} navigation={navigation} />;
+// Tipar las props de navegación y ruta
+type CallScreenNavigationProp = StackNavigationProp<CallScreenNavigationParamList, 'CallScreen'>;
+type CallScreenRouteProp = RouteProp<CallScreenNavigationParamList, 'CallScreen'>;
+
+export default function CallScreen() {
+  const navigation = useNavigation<CallScreenNavigationProp>();
+  const route = useRoute<CallScreenRouteProp>();
+  const { amigo } = route.params;
+  const { startCall } = useWebRTCContext();
+
+  // Ejemplo de lógica para manejar la llamada
+  React.useEffect(() => {
+    // Simular inicio de llamada
+    if (amigo) {
+      startCall(amigo.id, amigo.username, 'video'); // O 'audio' según el caso
+    }
+
+    // Cleanup al desmontar
+    return () => {
+      // Lógica para terminar la llamada si es necesario
+      console.log('Call ended');
+    };
+  }, [amigo, startCall]);
+
+  const handleEndCall = () => {
+    navigation.goBack(); // Regresar a la pantalla anterior
+  };
+
+  return (
+    <CallScreenUI
+      partnerName={amigo.username}
+      onEndCall={handleEndCall}
+    />
+  );
 }

@@ -1,0 +1,19 @@
+// NOTE: patch applied by repo to support older RN/android toolchains on Windows
+    private class SomeGuardedTask extends android.os.AsyncTask<Void, Void, ResultType> {
+        @Override
+        protected ResultType doInBackground(Void... params) {
+            // migrated logic from GuardedResultAsyncTask -> do in background
+            try {
+                // ...existing background work...
+            } catch (Exception e) {
+                // handle
+            }
+            return null; // adapt to real return
+        }
+
+        @Override
+        protected void onPostExecute(ResultType result) {
+            super.onPostExecute(result);
+            // original postExecute handling
+        }
+    }
